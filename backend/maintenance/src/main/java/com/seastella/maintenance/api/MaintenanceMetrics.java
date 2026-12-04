@@ -21,14 +21,25 @@ public interface MaintenanceMetrics {
     /** Spares due within the window, soonest first. */
     List<DueItem> dueSoon(Set<Long> vesselIds, int withinDays, int limit);
 
-    /** Spares already past their due date, most overdue first. */
+    /**
+     * Red: spares past their due date, most overdue first. An annual survey
+     * only lands here once its three months of grace are over.
+     */
     List<DueItem> overdue(Set<Long> vesselIds, int limit);
 
     long overdueCount(Set<Long> vesselIds);
 
+    /**
+     * Orange: annual surveys past their due date but inside the authority's
+     * three months of grace, the longest-expired first.
+     */
+    List<DueItem> inGrace(Set<Long> vesselIds, int limit);
+
+    long graceCount(Set<Long> vesselIds);
+
     long dueSoonCount(Set<Long> vesselIds, int withinDays);
 
-    /** Spares needing attention: approaching, urgent, due or overdue. */
+    /** Spares needing attention: approaching, urgent, due, in grace or overdue. */
     long attentionCount(Set<Long> vesselIds);
 
     /**
@@ -48,7 +59,9 @@ public interface MaintenanceMetrics {
             LocalDate nextDueDate, Integer daysRemaining,
             DueStatus status, String colour, String shape, String basis) {}
 
-    record VesselDueCounts(long dueSoon, long overdue, long total) {}
+    record VesselDueCounts(long dueSoon, long grace, long overdue, long total) {
+        public static final VesselDueCounts NONE = new VesselDueCounts(0, 0, 0, 0);
+    }
 
     /**
      * Every tracked spare reduced to the three values a polar plot needs.

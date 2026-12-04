@@ -16,6 +16,7 @@ import type { DueStatus, SoftwareStatus } from '@/api/types';
 export const DUE_LABEL: Record<DueStatus, string> = {
   OVERDUE: 'Overdue',
   DUE: 'Due',
+  GRACE: 'Grace period',
   URGENT: 'Urgent',
   APPROACHING: 'Approaching',
   NORMAL: 'Normal',
@@ -27,11 +28,15 @@ export const DUE_LABEL: Record<DueStatus, string> = {
  *
  * <p>Urgent is red, not the orange it used to be. The client escalates in two
  * steps — yellow at 60 days, red at 15 — so the three bands from 15 days in
- * share one colour and are told apart by label and shape. `--c-urgent` is
- * still orange and is no longer a status colour; ordinary warnings may use it.
+ * share one colour and are told apart by label and shape.
+ *
+ * <p>Orange is back for one status: GRACE, an annual survey past its date but
+ * inside the authority's three months of grace. Its ladder is yellow for the
+ * three months before, orange for the three after, red once grace runs out.
  */
 export const DUE_COLOUR: Record<DueStatus, string> = {
   OVERDUE: 'var(--c-overdue)',
+  GRACE: 'var(--c-urgent)',
   DUE: 'var(--c-overdue)',
   URGENT: 'var(--c-overdue)',
   APPROACHING: 'var(--c-approaching)',
@@ -41,6 +46,7 @@ export const DUE_COLOUR: Record<DueStatus, string> = {
 
 export const DUE_SHAPE: Record<DueStatus, string> = {
   OVERDUE: 'square',
+  GRACE: 'diamond',
   DUE: 'square',
   URGENT: 'triangle',
   APPROACHING: 'half',
@@ -50,6 +56,7 @@ export const DUE_SHAPE: Record<DueStatus, string> = {
 
 export const DUE_TONE: Record<DueStatus, string> = {
   OVERDUE: 'overdue',
+  GRACE: 'urgent',
   DUE: 'overdue',
   URGENT: 'overdue',
   APPROACHING: 'approaching',
@@ -66,6 +73,7 @@ export const DUE_TONE: Record<DueStatus, string> = {
  */
 export const DUE_FILL: Record<DueStatus, string> = {
   OVERDUE: 'var(--c-overdue)',
+  GRACE: 'var(--c-urgent)',
   DUE: 'repeating-linear-gradient(135deg, var(--c-overdue) 0 5px, color-mix(in srgb, var(--c-overdue) 45%, transparent) 5px 9px)',
   URGENT: 'color-mix(in srgb, var(--c-overdue) 58%, transparent)',
   APPROACHING: 'var(--c-approaching)',
@@ -75,7 +83,8 @@ export const DUE_FILL: Record<DueStatus, string> = {
 
 /** Worst first. */
 export const DUE_SEVERITY: Record<DueStatus, number> = {
-  OVERDUE: 5,
+  OVERDUE: 6,
+  GRACE: 5,
   DUE: 4,
   URGENT: 3,
   APPROACHING: 2,
@@ -84,7 +93,7 @@ export const DUE_SEVERITY: Record<DueStatus, number> = {
 };
 
 /** Status bands in the order they are read on a meter: worst on the left. */
-export const DUE_ORDER: DueStatus[] = ['OVERDUE', 'DUE', 'URGENT', 'APPROACHING', 'NORMAL'];
+export const DUE_ORDER: DueStatus[] = ['OVERDUE', 'GRACE', 'DUE', 'URGENT', 'APPROACHING', 'NORMAL'];
 
 /**
  * Software currency: a separate axis from maintenance, drawn separately.
@@ -121,6 +130,16 @@ export const SOFTWARE_SHAPE: Record<SoftwareStatus, string> = {
 export function worstStatus(statuses: DueStatus[]): DueStatus | null {
   if (statuses.length === 0) return null;
   return statuses.reduce((worst, s) => (DUE_SEVERITY[s] > DUE_SEVERITY[worst] ? s : worst));
+}
+
+/**
+ * The caption under an "Overdue" figure. Overdue is red: past the due date,
+ * and for an annual survey past its three months of grace too, so the orange
+ * surveys still inside their grace are named beside it rather than hidden.
+ */
+export function graceCaption(inGrace: number, otherwise: string): string {
+  if (inGrace <= 0) return otherwise;
+  return `${inGrace} more in grace period (orange)`;
 }
 
 /** "34d over" / "today" / "12d" — the way a service interval is spoken. */

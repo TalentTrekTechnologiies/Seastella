@@ -62,7 +62,8 @@ public final class MaintenanceEvents {
             case APPROACHING -> 1;
             case URGENT -> 2;
             case DUE -> 3;
-            case OVERDUE -> 4;
+            case GRACE -> 4;
+            case OVERDUE -> 5;
         };
     }
 }

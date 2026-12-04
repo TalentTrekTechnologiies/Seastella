@@ -10,6 +10,8 @@ export interface VesselCardData {
   status: VesselStatus;
   spareCount: number;
   overdue: number;
+  /** Annual surveys past their date, inside the three months of grace. */
+  grace?: number;
   dueSoon: number;
   openRequests: number;
   partShortages: number;
@@ -22,7 +24,8 @@ export interface VesselCardData {
  * includes it and falls back to a generic hull when it does not.
  */
 export function VesselCard({ vessel, onOpen }: { vessel: VesselCardData; onOpen?: () => void }) {
-  const later = Math.max(vessel.spareCount - vessel.overdue - vessel.dueSoon, 0);
+  const grace = vessel.grace ?? 0;
+  const later = Math.max(vessel.spareCount - vessel.overdue - grace - vessel.dueSoon, 0);
 
   const body = (
     <>
@@ -43,6 +46,7 @@ export function VesselCard({ vessel, onOpen }: { vessel: VesselCardData; onOpen?
         <div className={`vcard__stat${vessel.overdue > 0 ? ' vcard__stat--alert' : ''}`}>
           <b>{vessel.overdue}</b>
           <span>Overdue</span>
+          {grace > 0 && <em className="vcard__grace">+{grace} in grace</em>}
         </div>
         <div className={`vcard__stat${vessel.dueSoon > 0 ? ' vcard__stat--warn' : ''}`}>
           <b>{vessel.dueSoon}</b>
@@ -60,7 +64,8 @@ export function VesselCard({ vessel, onOpen }: { vessel: VesselCardData; onOpen?
 
       <div className="vcard__bar" aria-hidden="true">
         <i style={{ flexGrow: vessel.overdue, background: 'var(--c-overdue)' }} />
-        <i style={{ flexGrow: vessel.dueSoon, background: 'var(--c-urgent)' }} />
+        <i style={{ flexGrow: grace, background: 'var(--c-urgent)' }} />
+        <i style={{ flexGrow: vessel.dueSoon, background: 'var(--c-approaching)' }} />
         <i style={{ flexGrow: later, background: 'var(--sbs-line-strong)' }} />
       </div>
       <div className="vcard__barnote">{vessel.spareCount} spares tracked</div>

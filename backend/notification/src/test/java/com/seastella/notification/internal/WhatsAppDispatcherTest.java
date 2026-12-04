@@ -165,6 +165,8 @@ class WhatsAppDispatcherTest {
         assertThat(NotificationFanout.redEnoughForWhatsapp("URGENT")).isTrue();
         assertThat(NotificationFanout.redEnoughForWhatsapp("DUE")).isTrue();
         assertThat(NotificationFanout.redEnoughForWhatsapp("OVERDUE")).isTrue();
+        // An annual survey that has just expired: the day to act.
+        assertThat(NotificationFanout.redEnoughForWhatsapp("GRACE")).isTrue();
         assertThat(NotificationFanout.redEnoughForWhatsapp(null)).isTrue();
     }
 }

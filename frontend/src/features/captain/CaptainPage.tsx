@@ -20,6 +20,7 @@ import { Pill, PriorityChip } from '@/design-system/StatusBadge';
 import { Icon } from '@/design-system/Icon';
 import { categoryLabel } from '@/design-system/status';
 import { RecentHistoryPlate } from '@/features/history/ActivityHistoryPage';
+import { graceCaption } from '@/design-system/status';
 
 type MyRequest = CaptainDashboard['myRequests'][number];
 
@@ -91,7 +92,7 @@ export function CaptainPage() {
               label="Overdue services"
               value={kpi(data, 'overdue')}
               tone={kpi(data, 'overdue') > 0 ? 'alert' : undefined}
-              caption="Past their due date aboard"
+              caption={graceCaption(kpi(data, 'inGrace'), 'Past their due date aboard')}
             />
             <StatTile
               icon="history"
@@ -138,8 +139,9 @@ export function CaptainPage() {
           <div className="row-2">
             <DueAttention
               overdue={data.overdue}
+              inGrace={data.inGrace}
               dueSoon={data.dueSoon}
-              totals={{ overdue: kpi(data, 'overdue'), dueSoon: kpi(data, 'dueSoon') }}
+              totals={{ overdue: kpi(data, 'overdue'), inGrace: kpi(data, 'inGrace'), dueSoon: kpi(data, 'dueSoon') }}
               showVessel={false}
               spareHref={(d) => `/vessel/equipment?spare=${d.spareId}`}
               subtitle="Spares aboard past due or due within 15 days, most urgent first"

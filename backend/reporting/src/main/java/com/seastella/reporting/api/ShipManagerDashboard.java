@@ -27,11 +27,13 @@ public record ShipManagerDashboard(
         Distribution requestsByStage,
         List<ServiceRequestMetrics.RequestSummary> inFlight,
         List<MaintenanceMetrics.DueItem> overdue,
+        /** Annual surveys past their date, inside the three months of grace. */
+        List<MaintenanceMetrics.DueItem> inGrace,
         List<MaintenanceMetrics.DueItem> dueSoon,
         List<ServiceRequestMetrics.ActivityItem> recentActivity) {
 
     public record VesselRow(
             Long vesselId, String vesselName, String imoNumber, String status,
-            long spareCount, long dueSoon, long overdue, long openRequests,
+            long spareCount, long dueSoon, long grace, long overdue, long openRequests,
             long partShortages) {}
 }

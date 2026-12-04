@@ -1,5 +1,5 @@
 import { api, downloadFile, uploadFile } from './client';
-import type { Role } from './types';
+import type { DueStatus, Role } from './types';
 
 /**
  * Setting up the platform: organizations, vessels and the people who run them
@@ -197,13 +197,13 @@ export const updateSpare = (spareId: number, body: SpareDetails) =>
  * either without the other, so both sides are optional and neither implies
  * the other is absent.
  *
- * Both come off the same colour ladder, so a yellow expiry and a yellow
- * service mean the same number of days and move together when the Platform
- * Admin changes the bands.
+ * An expiry and a running-hour service come off the configurable day bands.
+ * The annual survey (a calendar basis) has its own ladder: yellow for the three
+ * months before, orange (GRACE) for the three months of grace after, then red.
  */
 export interface SpareDue {
   spareId: number;
-  status: 'NORMAL' | 'APPROACHING' | 'URGENT' | 'DUE' | 'OVERDUE' | 'NOT_TRACKED';
+  status: DueStatus;
   statusLabel: string;
   daysRemaining?: number;
   nextDueDate?: string;
@@ -211,7 +211,7 @@ export interface SpareDue {
   /** The day the unit itself expires; absent when none is recorded. */
   expiryDate?: string;
   daysToExpiry?: number;
-  expiryStatus?: 'NORMAL' | 'APPROACHING' | 'URGENT' | 'DUE' | 'OVERDUE' | 'NOT_TRACKED';
+  expiryStatus?: DueStatus;
   expiryStatusLabel?: string;
 }
 

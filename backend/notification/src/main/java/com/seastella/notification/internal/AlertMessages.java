@@ -187,7 +187,8 @@ final class AlertMessages {
 
         StringBuilder body = new StringBuilder();
         int listed = 0;
-        for (DueStatus status : List.of(DueStatus.OVERDUE, DueStatus.DUE, DueStatus.URGENT, DueStatus.APPROACHING)) {
+        for (DueStatus status : List.of(DueStatus.OVERDUE, DueStatus.GRACE, DueStatus.DUE, DueStatus.URGENT,
+                DueStatus.APPROACHING)) {
             List<MaintenanceEvents.Change> inBand = changes.stream().filter(c -> c.to() == status).toList();
             if (inBand.isEmpty() || listed >= MAX_SPARES_LISTED) continue;
 
@@ -209,6 +210,7 @@ final class AlertMessages {
     private static String headline(DueStatus status) {
         return switch (status) {
             case OVERDUE -> "Maintenance overdue";
+            case GRACE -> "Annual survey in grace period";
             case DUE -> "Maintenance due today";
             case URGENT -> "Maintenance urgent";
             case APPROACHING -> "Maintenance approaching";
@@ -221,6 +223,10 @@ final class AlertMessages {
         Integer d = c.daysRemaining();
         LocalDate date = c.nextDueDate();
         if (d == null || date == null) return "Service status is " + c.to().label().toLowerCase();
+        if (c.to() == DueStatus.GRACE) {
+            return "Annual survey was due " + (d == 0 ? "today" : days(-d) + " ago") + " (" + DATE.format(date)
+                    + "); the grace period ends " + DATE.format(date.plusMonths(3));
+        }
         if (d < 0) return "Service was due " + days(-d) + " ago" + basis + " (" + DATE.format(date) + ")";
         if (d == 0) return "Service is due today" + basis;
         return "Service due in " + days(d) + basis + " (" + DATE.format(date) + ")";

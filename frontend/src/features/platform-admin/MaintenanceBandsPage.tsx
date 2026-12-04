@@ -62,8 +62,21 @@ export function MaintenanceBandsPage() {
       <ConsoleHeader
         scope={[{ label: 'Platform administration' }, { label: 'Maintenance bands', strong: true }]}
         title="Maintenance bands"
-        subtitle="How much warning every vessel gets before a service falls due. Changing this re-colours every tracked spare at once."
+        subtitle="How much warning every vessel gets before a running-hour service or a unit's expiry date. Changing this re-colours those at once."
       />
+
+      {/* The annual survey follows the issuing authority's window, not these
+          ranges, so the page says so before anyone tries to change it here. */}
+      <div className="notice notice--wait" role="note">
+        <Icon name="history" size={20} />
+        <div>
+          <p className="notice__title">Annual surveys use a fixed window</p>
+          <p className="notice__body">
+            An annual survey turns yellow 3 months before its due date, orange (grace period) from the due date
+            until 3 months after it, and red once the grace period is over. The ranges below do not change that.
+          </p>
+        </div>
+      </div>
 
       {saved && (
         <div className="notice notice--ok" role="status">

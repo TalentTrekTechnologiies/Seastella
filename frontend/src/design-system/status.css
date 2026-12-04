@@ -101,6 +101,12 @@
 .glyph--square {
   border-radius: 1px;
 }
+/* Grace period: an orange diamond, so it stays apart from red's square in
+   greyscale print. */
+.glyph--diamond {
+  transform: rotate(45deg) scale(0.82);
+  border-radius: 1px;
+}
 .glyph--none {
   display: none;
 }

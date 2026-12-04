@@ -107,7 +107,8 @@ class VesselDocumentsService {
 
     // ================================================================ health
 
-    record Health(long spares, long tracked, long overdue, long dueSoon, long openRequests, long partShortages) {}
+    record Health(long spares, long tracked, long overdue, long grace, long dueSoon, long openRequests,
+                  long partShortages) {}
 
     /** The same numbers as the vessel's row on the fleet health card. */
     @Transactional(readOnly = true)
@@ -115,9 +116,9 @@ class VesselDocumentsService {
         scopeGuard.assertVessel(vesselId);
         Set<Long> one = Set.of(vesselId);
         MaintenanceMetrics.VesselDueCounts due = maintenance.perVessel(one)
-                .getOrDefault(vesselId, new MaintenanceMetrics.VesselDueCounts(0, 0, 0));
-        return new Health(fleet.spareCount(one), due.total(), maintenance.overdueCount(one),
-                maintenance.dueSoonCount(one, 15), requests.openCount(one), fleet.partShortageCount(one));
+                .getOrDefault(vesselId, MaintenanceMetrics.VesselDueCounts.NONE);
+        return new Health(fleet.spareCount(one), due.total(), due.overdue(), due.grace(),
+                due.dueSoon(), requests.openCount(one), fleet.partShortageCount(one));
     }
 
     // ================================================================== SBMC

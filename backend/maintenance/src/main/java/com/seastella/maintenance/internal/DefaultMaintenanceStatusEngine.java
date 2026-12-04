@@ -29,6 +29,14 @@ import java.util.List;
  * overlapping configuration still yields an answer rather than a null status -
  * the published table did have such a gap, raised as OI-02.
  *
+ * <h2>The annual survey has its own ladder</h2>
+ * The calendar rule is always the yearly survey, and since Dec 2026 it is
+ * coloured by the issuing authority's window instead of the bands above:
+ * yellow for the three months before the due date, orange for the three months
+ * of grace after it, red once the grace has run out
+ * ({@link MaintenanceStatusEngine#classifyAnnual}). Running-hour services and a
+ * unit's own expiry date keep the configurable bands.
+ *
  * <h2>Two rules, nearest wins</h2>
  * A spare may carry a calendar rule and a running-hour rule at once (MNT-03).
  * Running-hour due dates are projected onto the calendar using observed average
@@ -82,6 +90,11 @@ class DefaultMaintenanceStatusEngine implements MaintenanceStatusEngine {
         }
 
         int days = (int) ChronoUnit.DAYS.between(asOf, due);
+        if (rule.isCalendar()) {
+            // The calendar rule is the annual survey: the authority's
+            // three-month window, not the configurable day bands.
+            return new DueAssessment(MaintenanceStatusEngine.classifyAnnual(due, asOf), days, due, basis);
+        }
         Long orgId = fleet.organizationIdForSpare(spareId);
         return new DueAssessment(classify(days, orgId), days, due, basis);
     }

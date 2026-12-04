@@ -419,6 +419,31 @@ Request** under §19.
 | Date format on the form | Full date, `30 Apr 2036` - the client's choice, 28 Oct 2026 (`seastella.pre-survey.date-format`) |
 | Vessel names already starting "MV" | Printed once: "MV. KESTREL TRADER", not "MV. MV ..." |
 
+## V-17 — The annual survey's grace period (orange)
+
+**Client request, Dec 2026.** The calendar rule is always the yearly survey (it
+starts from the "last annual service" date, next due one year later). It is now
+coloured by the issuing authority's window instead of the 60/15-day bands of
+V-12:
+
+| When | Colour | Status |
+|---|---|---|
+| More than 3 months before the due date | green | Normal |
+| Within the 3 months before it | yellow | Approaching |
+| From the due date to 3 months after (the authority's grace period) | **orange** | **Grace period** (new, `GRACE`) |
+| After that | red | Overdue |
+
+Months are calendar months. Running-hour services and a unit's own expiry date
+keep the configurable bands; the Maintenance bands page says so. "Overdue"
+everywhere (KPIs, lists, reports, the pre-survey form) now means red only, and
+each dashboard shows the orange ones beside it. A survey entering its grace
+period alerts by in-app, email and WhatsApp: the certificate has expired that
+day. Orange is a status colour again (V-12 had retired it).
+
+On the first startup after this change, surveys due 61-90 days out turn yellow
+for the first time and raise one "approaching" alert each; surveys 1-90 days
+past due turn from red to orange and raise nothing.
+
 ---
 
 ## Summary
@@ -441,6 +466,7 @@ Request** under §19.
 | V-14 | Outdated software raises an alert | client asked | column only | ✓ once per gap, per unit |
 | V-15 | WhatsApp alerts | client asked | in-app + email only | ✓ built, waits for the client's Meta account |
 | V-16 | SBMC, QM-F11 pre-survey form, admin vessel pages | client brief 27 Oct | not in SoW | ✓ on the client's own templates |
+| V-17 | Annual survey grace period (orange) | client asked Dec 2026 | §7 bands | ✓ fixed 3-month window |
 
 **V-01 and V-02 are the two that remove committed brief scope.** They are the items
 to confirm before scope freeze: either accept the SoW's Phase-2 classification, or

@@ -24,6 +24,8 @@ public record CaptainDashboard(
         List<Kpi> kpis,
         List<MyRequest> myRequests,
         List<MaintenanceMetrics.DueItem> overdue,
+        /** Annual surveys past their date, inside the three months of grace. */
+        List<MaintenanceMetrics.DueItem> inGrace,
         List<MaintenanceMetrics.DueItem> dueSoon,
         List<RunningHourEntry> runningHours,
         List<FleetMetrics.PartShortage> partShortages,

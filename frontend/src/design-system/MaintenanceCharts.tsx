@@ -24,6 +24,7 @@ type Counts = Record<DueStatus, number>;
 
 const emptyCounts = (): Counts => ({
   OVERDUE: 0,
+  GRACE: 0,
   DUE: 0,
   URGENT: 0,
   APPROACHING: 0,
@@ -209,11 +210,12 @@ export function CategoryHealth({
         code,
         counts,
         total: DUE_ORDER.reduce((n, s) => n + counts[s], 0),
-        problems: counts.OVERDUE + counts.DUE + counts.URGENT,
+        problems: counts.OVERDUE + counts.GRACE + counts.DUE + counts.URGENT,
       }))
       .sort(
         (a, b) =>
           b.counts.OVERDUE + b.counts.DUE - (a.counts.OVERDUE + a.counts.DUE) ||
+          b.counts.GRACE - a.counts.GRACE ||
           b.counts.URGENT - a.counts.URGENT ||
           b.counts.APPROACHING - a.counts.APPROACHING ||
           categoryLabel(a.code).localeCompare(categoryLabel(b.code)),
@@ -287,7 +289,7 @@ function niceMax(n: number) {
    Needs attention: the spares past due or due soon, most urgent first.
    -------------------------------------------------------------------------- */
 
-type AttentionView = 'all' | 'overdue' | 'soon';
+type AttentionView = 'all' | 'overdue' | 'grace' | 'soon';
 
 /**
  * The work list that sits beside the maintenance charts on every role that
@@ -297,18 +299,21 @@ type AttentionView = 'all' | 'overdue' | 'soon';
  */
 export function DueAttention({
   overdue,
+  inGrace = [],
   dueSoon,
   totals,
   category,
   onClearCategory,
   showVessel = true,
   spareHref,
-  subtitle = 'Spares past due or due within 15 days, most urgent first',
+  subtitle = 'Spares past due, in their grace period or due within 15 days, most urgent first',
 }: {
   overdue: DueItem[];
+  /** Annual surveys past their date but inside the three months of grace. */
+  inGrace?: DueItem[];
   dueSoon: DueItem[];
   /** The KPI counts, when the role's payload carries them. */
-  totals?: { overdue: number; dueSoon: number };
+  totals?: { overdue: number; inGrace?: number; dueSoon: number };
   category?: string | null;
   onClearCategory?: () => void;
   showVessel?: boolean;
@@ -320,14 +325,25 @@ export function DueAttention({
 
   const inCategory = (d: DueItem) => !category || d.categoryCode === category;
   const overdueHere = overdue.filter(inCategory);
+  const graceHere = inGrace.filter(inCategory);
   const soonHere = dueSoon.filter(inCategory);
 
-  const items = (view === 'overdue' ? overdueHere : view === 'soon' ? soonHere : [...overdueHere, ...soonHere])
+  const items = (
+    view === 'overdue'
+      ? overdueHere
+      : view === 'grace'
+        ? graceHere
+        : view === 'soon'
+          ? soonHere
+          : [...overdueHere, ...graceHere, ...soonHere]
+  )
     .slice()
     .sort((a, b) => (a.daysRemaining ?? 0) - (b.daysRemaining ?? 0));
 
+  const graceTotal = totals?.inGrace ?? inGrace.length;
   const truncated =
-    totals !== undefined && (overdue.length < totals.overdue || dueSoon.length < totals.dueSoon);
+    totals !== undefined &&
+    (overdue.length < totals.overdue || inGrace.length < graceTotal || dueSoon.length < totals.dueSoon);
 
   return (
     <Plate title="Needs attention" count={items.length} subtitle={subtitle} flush>
@@ -337,8 +353,9 @@ export function DueAttention({
           value={view}
           onChange={setView}
           options={[
-            { value: 'all', label: 'All', count: overdueHere.length + soonHere.length },
+            { value: 'all', label: 'All', count: overdueHere.length + graceHere.length + soonHere.length },
             { value: 'overdue', label: 'Overdue', count: overdueHere.length },
+            { value: 'grace', label: 'Grace period', count: graceHere.length },
             { value: 'soon', label: 'Due soon', count: soonHere.length },
           ]}
         />
@@ -390,8 +407,8 @@ export function DueAttention({
 
       {truncated && totals && (
         <p className="attn__note">
-          Showing {overdue.length} of {totals.overdue} overdue and {dueSoon.length} of {totals.dueSoon} due-soon
-          spares — the most urgent first.
+          Showing {overdue.length} of {totals.overdue} overdue, {inGrace.length} of {graceTotal} in grace and{' '}
+          {dueSoon.length} of {totals.dueSoon} due-soon spares — the most urgent first.
         </p>
       )}
     </Plate>

@@ -66,6 +66,7 @@ class TechnicalHeadDashboardService {
 
         long spares = fleet.spareCount(vesselIds);
         long overdue = maintenance.overdueCount(vesselIds);
+        long inGrace = maintenance.graceCount(vesselIds);
         long dueSoon = maintenance.dueSoonCount(vesselIds, DUE_WINDOW_DAYS);
         long attention = maintenance.attentionCount(vesselIds);
         long openRequests = requests.openCount(vesselIds);
@@ -85,6 +86,7 @@ class TechnicalHeadDashboardService {
                 Kpi.of("spares", "Spares", spares),
                 Kpi.of("attention", "Spares needing attention", attention),
                 Kpi.of("overdue", "Services overdue", overdue),
+                Kpi.of("inGrace", "Annual surveys in grace period", inGrace),
                 Kpi.of("dueSoon", "Due within 15 days", dueSoon),
                 Kpi.of("openRequests", "Open requests", openRequests),
                 Kpi.of("awaitingApproval", "Awaiting Ship Manager approval", awaitingApproval),
@@ -106,6 +108,7 @@ class TechnicalHeadDashboardService {
                 requests.resolutionSplit(vesselIds),
                 vesselRows(vesselIds),
                 maintenance.overdue(vesselIds, LIST_LIMIT),
+                maintenance.inGrace(vesselIds, LIST_LIMIT),
                 maintenance.dueSoon(vesselIds, DUE_WINDOW_DAYS, LIST_LIMIT),
                 maintenance.radarPoints(vesselIds, RADAR_LIMIT),
                 new TechnicalHeadDashboard.InvoiceRollup(
@@ -123,11 +126,11 @@ class TechnicalHeadDashboardService {
         List<TechnicalHeadDashboard.VesselHealthRow> rows = new ArrayList<>();
         for (FleetMetrics.VesselSummary v : summaries) {
             MaintenanceMetrics.VesselDueCounts d = due.getOrDefault(v.id(),
-                    new MaintenanceMetrics.VesselDueCounts(0, 0, 0));
+                    MaintenanceMetrics.VesselDueCounts.NONE);
 
             rows.add(new TechnicalHeadDashboard.VesselHealthRow(
                     v.id(), v.name(), v.imoNumber(), v.vesselType(), v.status().name(),
-                    v.spareCount(), d.dueSoon(), d.overdue(),
+                    v.spareCount(), d.dueSoon(), d.grace(), d.overdue(),
                     openByVessel.getOrDefault(v.id(), 0L),
                     fleet.partShortageCount(Set.of(v.id()))));
         }

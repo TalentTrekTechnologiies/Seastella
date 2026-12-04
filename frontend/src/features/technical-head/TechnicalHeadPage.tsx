@@ -11,6 +11,7 @@ import { ErrorState, LoadingState } from '@/design-system/States';
 import { RecentAlerts } from '@/features/alerts/RecentAlerts';
 import { VesselDrawer } from './VesselDrawer';
 import { RecentHistoryPlate } from '@/features/history/ActivityHistoryPage';
+import { graceCaption } from '@/design-system/status';
 
 /**
  * FLEET TECHNICAL COMMAND — Technical Head (SoW §8.1).
@@ -107,8 +108,9 @@ export function TechnicalHeadPage() {
 
             <DueAttention
               overdue={data.overdue}
+              inGrace={data.inGrace}
               dueSoon={data.dueSoon}
-              totals={{ overdue: kpi(data, 'overdue'), dueSoon: kpi(data, 'dueSoon') }}
+              totals={{ overdue: kpi(data, 'overdue'), inGrace: kpi(data, 'inGrace'), dueSoon: kpi(data, 'dueSoon') }}
               category={category}
               onClearCategory={() => setCategory(null)}
               spareHref={(d) => `/fleet/vessels/${d.vesselId}/equipment?spare=${d.spareId}`}
@@ -133,6 +135,7 @@ export function TechnicalHeadPage() {
         <VesselDrawer
           vessel={openVessel}
           overdue={data.overdue.filter((d) => d.vesselId === openVessel.vesselId)}
+          inGrace={data.inGrace.filter((d) => d.vesselId === openVessel.vesselId)}
           dueSoon={data.dueSoon.filter((d) => d.vesselId === openVessel.vesselId)}
           points={data.maintenanceRadar.filter((p) => p.vesselId === openVessel.vesselId)}
           activity={data.recentActivity.filter((a) => a.vesselId === openVessel.vesselId)}
@@ -170,7 +173,7 @@ function Summary({ data }: { data: TechnicalHeadDashboard }) {
           label="Overdue services"
           value={overdue}
           tone={overdue > 0 ? 'alert' : undefined}
-          caption="Past their due date"
+          caption={graceCaption(kpi(data, 'inGrace'), 'Past their due date')}
         />
         <StatTile
           icon="history"

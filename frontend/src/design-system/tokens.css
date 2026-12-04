@@ -69,8 +69,8 @@
   --c-normal-weak: #dcefe4;
   --c-approaching: #8f6708;
   --c-approaching-weak: #f8eed6;
-  /* Warning orange. Kept under its old name so the places already using it
-     for non-status warnings keep working; it bands nothing any more. */
+  /* Orange. Bands one status again since Dec 2026: an annual survey in its
+     three-month grace period (GRACE). Still used for ordinary warnings. */
   --c-urgent: #b85a09;
   --c-urgent-weak: #fae8da;
   --c-overdue: #a92019;

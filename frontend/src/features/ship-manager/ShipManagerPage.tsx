@@ -9,6 +9,7 @@ import { ErrorState, LoadingState } from '@/design-system/States';
 import { Icon } from '@/design-system/Icon';
 import { RecentAlerts } from '@/features/alerts/RecentAlerts';
 import { RecentHistoryPlate } from '@/features/history/ActivityHistoryPage';
+import { graceCaption } from '@/design-system/status';
 
 /**
  * VESSEL MANAGEMENT — Ship Manager / Superintendent (SoW §8.2).
@@ -110,7 +111,7 @@ export function ShipManagerPage() {
               label="Overdue services"
               value={kpi(data, 'overdue')}
               tone={kpi(data, 'overdue') > 0 ? 'alert' : undefined}
-              caption="Past their due date"
+              caption={graceCaption(kpi(data, 'inGrace'), 'Past their due date')}
             />
             <StatTile
               icon="history"
@@ -170,8 +171,9 @@ export function ShipManagerPage() {
 
             <DueAttention
               overdue={data.overdue}
+              inGrace={data.inGrace}
               dueSoon={data.dueSoon}
-              totals={{ overdue: kpi(data, 'overdue'), dueSoon: kpi(data, 'dueSoon') }}
+              totals={{ overdue: kpi(data, 'overdue'), inGrace: kpi(data, 'inGrace'), dueSoon: kpi(data, 'dueSoon') }}
             />
           </div>
 

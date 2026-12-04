@@ -86,7 +86,7 @@ class DashboardSupport {
     Distribution dueDistribution(Map<DueStatus, Long> counts) {
         List<Slice> slices = new ArrayList<>();
         for (DueStatus s : List.of(DueStatus.NORMAL, DueStatus.APPROACHING,
-                DueStatus.URGENT, DueStatus.DUE, DueStatus.OVERDUE)) {
+                DueStatus.URGENT, DueStatus.DUE, DueStatus.GRACE, DueStatus.OVERDUE)) {
             slices.add(new Slice(s.name(), s.label(), counts.getOrDefault(s, 0L), s.colour()));
         }
         return Distribution.of("spareHealth", "Spare maintenance health", slices);

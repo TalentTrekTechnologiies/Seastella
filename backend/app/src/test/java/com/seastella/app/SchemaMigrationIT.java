@@ -141,7 +141,8 @@ class SchemaMigrationIT {
                 "40",  // identity-access: a person's own WhatsApp number, with consent
                 "41",  // notification: WhatsApp as a third alert channel
                 "42",  // fleet: a service history entry says whether it was a replacement
-                "43"); // reporting: SBMC certificates and QM-F11 pre-survey forms
+                "43",   // reporting: SBMC certificates and QM-F11 pre-survey forms
+                "44");  // maintenance: the annual survey's grace period
     }
 
     @Test

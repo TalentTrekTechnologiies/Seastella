@@ -69,6 +69,7 @@ class CaptainDashboardService {
         long criticalSpares = fleet.spareCriticalityBreakdown(vesselIds)
                 .getOrDefault(Criticality.CRITICAL, 0L);
         long overdue = maintenance.overdueCount(vesselIds);
+        long inGrace = maintenance.graceCount(vesselIds);
         long dueSoon = maintenance.dueSoonCount(vesselIds, DUE_WINDOW_DAYS);
         long open = requests.openCount(vesselIds);
 
@@ -77,6 +78,7 @@ class CaptainDashboardService {
                 Kpi.of("criticalSpares", "Critical spares", criticalSpares),
                 Kpi.of("openRequests", "My open requests", open),
                 Kpi.of("overdue", "Services overdue", overdue),
+                Kpi.of("inGrace", "Annual surveys in grace period", inGrace),
                 Kpi.of("dueSoon", "Due within 15 days", dueSoon));
 
         return new CaptainDashboard(
@@ -85,6 +87,7 @@ class CaptainDashboardService {
                 kpis,
                 myRequests(mine),
                 maintenance.overdue(vesselIds, LIST_LIMIT),
+                maintenance.inGrace(vesselIds, LIST_LIMIT),
                 maintenance.dueSoon(vesselIds, DUE_WINDOW_DAYS, LIST_LIMIT),
                 runningHours(vesselId),
                 fleet.partShortages(vesselIds, LIST_LIMIT),

@@ -19,7 +19,11 @@ export type Role =
 export type ScopeKind = 'PLATFORM' | 'ORGANIZATION' | 'ORGANIZATION_SET' | 'VESSEL_SET' | 'JOB_SET';
 
 /** The four spec-mandated colour bands, plus "no rule configured". */
-export type DueStatus = 'NORMAL' | 'APPROACHING' | 'URGENT' | 'DUE' | 'OVERDUE' | 'NOT_TRACKED';
+/**
+ * GRACE is an annual survey past its due date but inside the issuing
+ * authority's three months of grace: orange, between yellow and red.
+ */
+export type DueStatus = 'NORMAL' | 'APPROACHING' | 'URGENT' | 'DUE' | 'GRACE' | 'OVERDUE' | 'NOT_TRACKED';
 
 /**
  * How a unit's installed software compares with the latest release for its
@@ -268,6 +272,8 @@ export interface VesselHealthRow {
   status: VesselStatus;
   spareCount: number;
   dueSoon: number;
+  /** Annual surveys past their date, inside the three months of grace. */
+  grace: number;
   overdue: number;
   openRequests: number;
   partShortages: number;
@@ -293,6 +299,7 @@ export interface TechnicalHeadDashboard {
   resolutionSplit: ResolutionSplit;
   vessels: VesselHealthRow[];
   overdue: DueItem[];
+  inGrace: DueItem[];
   dueSoon: DueItem[];
   maintenanceRadar: RadarPoint[];
   invoices: {
@@ -312,6 +319,7 @@ export interface ShipManagerVesselRow {
   status: VesselStatus;
   spareCount: number;
   dueSoon: number;
+  grace: number;
   overdue: number;
   openRequests: number;
   partShortages: number;
@@ -326,6 +334,7 @@ export interface ShipManagerDashboard {
   requestsByStage: Distribution;
   inFlight: RequestSummary[];
   overdue: DueItem[];
+  inGrace: DueItem[];
   dueSoon: DueItem[];
   recentActivity: ActivityItem[];
 }
@@ -363,6 +372,7 @@ export interface CaptainDashboard {
     ageDays: number | null;
   }[];
   overdue: DueItem[];
+  inGrace: DueItem[];
   dueSoon: DueItem[];
   runningHours: {
     spareId: number;

@@ -65,7 +65,7 @@
 /* The vessel's readings, in the same gauge language as the console. */
 .drawer__readings {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 1px;
   background: var(--sbs-line);
   border-bottom: 1px solid var(--sbs-line);

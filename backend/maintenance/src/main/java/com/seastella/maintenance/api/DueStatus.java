@@ -6,8 +6,9 @@ package com.seastella.maintenance.api;
  *
  * <p>These colours are <b>reserved</b>: nothing decorative in the UI may use
  * them, so that green always means "normal" and never "primary action". Orange
- * is no longer among them - the bands went to yellow at 60 days and red at 15
- * (V36), and orange is free for ordinary warnings again.
+ * came back as a status colour with {@link #GRACE} (Dec 2026): an annual
+ * survey past its date but inside the issuing authority's three-month grace
+ * period.
  *
  * <p>Each status also carries a {@link #shape()}, because colour alone fails
  * greyscale printing and colour-vision deficiency - and these reports reach
@@ -24,6 +25,13 @@ public enum DueStatus {
      */
     URGENT("Urgent", "red", "triangle"),
     DUE("Due", "red", "square"),
+    /**
+     * An annual survey past its due date but still inside the three months
+     * of grace the issuing authority allows. Orange: the certificate has
+     * technically expired, but the vessel is not yet out of compliance. Only
+     * the annual survey (the calendar rule) ever lands here.
+     */
+    GRACE("Grace period", "orange", "diamond"),
     OVERDUE("Overdue", "red", "square"),
 
     /** No maintenance rule configured; not a health judgement. */
@@ -45,11 +53,11 @@ public enum DueStatus {
 
     /** Whether this status should appear in an "needs attention" count. */
     public boolean needsAttention() {
-        return this == APPROACHING || this == URGENT || this == DUE || this == OVERDUE;
+        return this == APPROACHING || this == URGENT || this == DUE || this == GRACE || this == OVERDUE;
     }
 
     /** Whether this status is past or at its deadline. */
     public boolean isCritical() {
-        return this == DUE || this == OVERDUE;
+        return this == DUE || this == GRACE || this == OVERDUE;
     }
 }

@@ -425,6 +425,7 @@ class ActivityFeedController {
             case "APPROACHING" -> "Approaching";
             case "URGENT" -> "Urgent";
             case "DUE" -> "Due";
+            case "GRACE" -> "Grace period";
             case "OVERDUE" -> "Overdue";
             default -> code.toLowerCase(Locale.ROOT);
         };

@@ -98,19 +98,38 @@ class DashboardCorrectnessIT {
             assertThat(orgVessels).isLessThan(count("select count(*) from vessel"));
         }
 
+        /**
+         * Red is past the due date - and for the annual survey (the calendar
+         * rule) past its three months of grace too. Orange is the grace.
+         */
         @Test
-        void overdueCountMatchesTheMaintenanceRules() throws Exception {
+        void overdueAndGraceCountsMatchTheMaintenanceRules() throws Exception {
             JsonNode body = getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD));
+            java.time.LocalDate today = com.seastella.core.api.time.BusinessTime.today();
+            java.sql.Date graceEnds = java.sql.Date.valueOf(today.minusMonths(3));
 
-            long overdue = count("""
+            Long overdue = jdbc.queryForObject("""
                     select count(*) from spare_maintenance_rule r
                     join vessel v on v.id = r.vessel_id
                     join organization o on o.id = v.organization_id
-                    where o.code = 'ACME' and r.active = true
-                      and r.next_due_date is not null and r.next_due_date < current_date
-                    """);
+                    where o.code = 'ACME' and r.active = true and r.next_due_date is not null
+                      and ((r.rule_type = 'CALENDAR' and r.next_due_date < ?)
+                        or (r.rule_type <> 'CALENDAR' and r.next_due_date < ?))
+                    """, Long.class, graceEnds, java.sql.Date.valueOf(today));
+            Long grace = jdbc.queryForObject("""
+                    select count(*) from spare_maintenance_rule r
+                    join vessel v on v.id = r.vessel_id
+                    join organization o on o.id = v.organization_id
+                    where o.code = 'ACME' and r.active = true and r.rule_type = 'CALENDAR'
+                      and r.next_due_date >= ? and r.next_due_date <= ?
+                    """, Long.class, graceEnds, java.sql.Date.valueOf(today));
 
             assertThat(kpi(body, "overdue")).isEqualTo(overdue);
+            assertThat(kpi(body, "inGrace")).isEqualTo(grace).isPositive();
+            assertThat(body.path("inGrace")).allSatisfy(d ->
+                    assertThat(d.path("status").asText()).isEqualTo("GRACE"));
+            assertThat(body.path("overdue")).allSatisfy(d ->
+                    assertThat(d.path("status").asText()).isEqualTo("OVERDUE"));
         }
 
         @Test
@@ -274,29 +293,39 @@ class DashboardCorrectnessIT {
          */
         @Test
         void movingADueDateChangesTheMaintenanceFigures() throws Exception {
-            long before = kpi(getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD)),
-                    "overdue");
+            JsonNode start = getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD));
+            long overdueBefore = kpi(start, "overdue");
+            long graceBefore = kpi(start, "inGrace");
 
+            // An annual survey (the calendar rule).
             Long ruleId = jdbc.queryForObject("""
                     select r.id from spare_maintenance_rule r
                     join vessel v on v.id = r.vessel_id
                     join organization o on o.id = v.organization_id
-                    where o.code = 'ACME' and r.active = true
+                    where o.code = 'ACME' and r.active = true and r.rule_type = 'CALENDAR'
                       and r.next_due_date > current_date + 30
                     limit 1
                     """, Long.class);
 
+            // Five days past due: expired, but inside the three months of grace.
             jdbc.update("update spare_maintenance_rule set next_due_date = current_date - 5 "
                     + "where id = ?", ruleId);
+            JsonNode grace = getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD));
+            assertThat(kpi(grace, "inGrace")).isEqualTo(graceBefore + 1);
+            assertThat(kpi(grace, "overdue")).isEqualTo(overdueBefore);
 
-            assertThat(kpi(getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD)), "overdue"))
-                    .isEqualTo(before + 1);
+            // 120 days past due: the grace is over, so it is red.
+            jdbc.update("update spare_maintenance_rule set next_due_date = current_date - 120 "
+                    + "where id = ?", ruleId);
+            JsonNode red = getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD));
+            assertThat(kpi(red, "overdue")).isEqualTo(overdueBefore + 1);
+            assertThat(kpi(red, "inGrace")).isEqualTo(graceBefore);
 
             jdbc.update("update spare_maintenance_rule set next_due_date = current_date + 60 "
                     + "where id = ?", ruleId);
-
-            assertThat(kpi(getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD)), "overdue"))
-                    .isEqualTo(before);
+            JsonNode back = getJson("/api/v1/dashboards/technical-head", login(TECH_HEAD));
+            assertThat(kpi(back, "overdue")).isEqualTo(overdueBefore);
+            assertThat(kpi(back, "inGrace")).isEqualTo(graceBefore);
         }
 
         /** Stock shortages are derived from quantities, never from a stored flag. */

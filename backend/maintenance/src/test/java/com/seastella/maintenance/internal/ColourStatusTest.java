@@ -60,6 +60,56 @@ class ColourStatusTest {
         }
     }
 
+    /**
+     * The annual survey's own ladder (client request, Dec 2026): yellow for the
+     * three months before the due date, orange for the three months of grace
+     * after it, red once the grace is over. Counted in calendar months.
+     */
+    @Nested
+    @DisplayName("annual survey window")
+    class AnnualSurvey {
+
+        private final java.time.LocalDate today = java.time.LocalDate.of(2026, 12, 4);
+
+        @ParameterizedTest(name = "due {0} -> {1}")
+        @CsvSource({
+                "2027-03-05, NORMAL",      // a day beyond three months
+                "2027-03-04, APPROACHING", // exactly three months ahead: yellow opens
+                "2026-12-05, APPROACHING", // tomorrow
+                "2026-12-04, GRACE",       // due today: expired, grace begins
+                "2026-11-04, GRACE",       // a month into grace
+                "2026-09-04, GRACE",       // last day of grace
+                "2026-09-03, OVERDUE",     // grace over
+                "2025-12-04, OVERDUE"
+        })
+        void classifiesByCalendarMonths(String due, DueStatus expected) {
+            assertThat(com.seastella.maintenance.api.MaintenanceStatusEngine
+                    .classifyAnnual(java.time.LocalDate.parse(due), today)).isEqualTo(expected);
+        }
+
+        @Test
+        void graceIsOrangeBetweenYellowAndRed() {
+            assertThat(DueStatus.GRACE.colour()).isEqualTo("orange");
+            assertThat(DueStatus.GRACE.needsAttention()).isTrue();
+            assertThat(com.seastella.maintenance.api.MaintenanceEvents.severity(DueStatus.GRACE))
+                    .isGreaterThan(com.seastella.maintenance.api.MaintenanceEvents.severity(DueStatus.APPROACHING))
+                    .isLessThan(com.seastella.maintenance.api.MaintenanceEvents.severity(DueStatus.OVERDUE));
+        }
+
+        /** The calendar rule is the annual survey: the engine reads the window, not the day bands. */
+        @Test
+        void engineUsesTheWindowForTheCalendarRule() {
+            SpareMaintenanceRuleRepository rules = mock(SpareMaintenanceRuleRepository.class);
+            when(rules.findBySpareIdAndActiveTrue(1L)).thenReturn(List.of(
+                    SpareMaintenanceRule.calendar(1L, 1L, 365, today.minusDays(365 + 40))));
+            DefaultMaintenanceStatusEngine engine = new DefaultMaintenanceStatusEngine(
+                    rules, mock(MaintenanceThresholdRepository.class), mock(FleetDirectory.class));
+
+            // Forty days past due: red on the day bands, orange in the window.
+            assertThat(engine.assess(1L, today).status()).isEqualTo(DueStatus.GRACE);
+        }
+    }
+
     @Nested
     @DisplayName("the engine is total")
     class Totality {

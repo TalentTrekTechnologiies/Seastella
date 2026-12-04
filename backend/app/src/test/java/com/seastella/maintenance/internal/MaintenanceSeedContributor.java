@@ -22,14 +22,16 @@ import java.util.Map;
 public class MaintenanceSeedContributor implements SeedContributor {
 
     /**
-     * Offsets from today, in days, cycled across spares. Negative is overdue,
-     * zero is due today. The spread deliberately lands in every band of the
-     * client's ladder - red to 15, yellow 16 to 60, green beyond - and on both
-     * sides of each boundary, so a band that stopped being reachable shows up
-     * as an empty count rather than as a screen that merely looks plausible.
+     * Offsets from today, in days, cycled across spares. Negative is past due,
+     * zero is due today. The calendar rule is the annual survey, so the spread
+     * lands in every band of its ladder - red past three months of grace,
+     * orange inside them, yellow within three months of the date, green beyond
+     * - and on both sides of each boundary, so a band that stopped being
+     * reachable shows up as an empty count rather than as a screen that merely
+     * looks plausible.
      */
     private static final int[] DUE_OFFSETS = {
-            -34, -12, -3, 0, 2, 5, 9, 10, 12, 15, 18, 24, 41, 63, 95, 128, 174, 210
+            -34, -12, -3, 0, 2, 5, 9, 10, 12, 15, 18, 24, 41, 63, 95, 128, 174, 210, -130, -101, 80
     };
 
     private final SpareMaintenanceRuleRepository rules;

@@ -138,6 +138,7 @@ class ReportService {
 
     private ReportTable serviceDue(AccessScope scope, Set<Long> vesselIds) {
         List<MaintenanceMetrics.DueItem> due = new ArrayList<>(maintenance.dueSoon(vesselIds, 3_650, MAX_ROWS));
+        due.addAll(maintenance.inGrace(vesselIds, MAX_ROWS));
         due.addAll(maintenance.overdue(vesselIds, MAX_ROWS));
         due.sort(Comparator.comparing(d -> d.daysRemaining() == null ? Integer.MAX_VALUE : d.daysRemaining()));
 
@@ -235,12 +236,13 @@ class ReportService {
 
         List<List<String>> rows = fleet.vesselSummaries(vesselIds).stream().<List<String>>map(v -> {
             MaintenanceMetrics.VesselDueCounts due = dueByVessel.getOrDefault(v.id(),
-                    new MaintenanceMetrics.VesselDueCounts(0, 0, 0));
+                    MaintenanceMetrics.VesselDueCounts.NONE);
             long open = openRequests(Set.of(v.id()));
             return List.of(value(v.name()), value(v.imoNumber()), value(v.vesselType()), value(v.flag()),
                     v.status() == null ? "—" : v.status().name().replace('_', ' '),
                     value(v.organizationName()), String.valueOf(v.spareCount()),
-                    String.valueOf(due.total()), String.valueOf(due.dueSoon()), String.valueOf(due.overdue()),
+                    String.valueOf(due.total()), String.valueOf(due.dueSoon()), String.valueOf(due.grace()),
+                    String.valueOf(due.overdue()),
                     String.valueOf(open));
         }).toList();
 
@@ -248,6 +250,7 @@ class ReportService {
                 List.of(ReportTable.text("Vessel"), ReportTable.text("IMO"), ReportTable.text("Type"),
                         ReportTable.text("Flag"), ReportTable.text("Status"), ReportTable.text("Organization"),
                         ReportTable.number("Spares"), ReportTable.number("Tracked"), ReportTable.number("Due soon"),
+                        ReportTable.number("In grace"),
                         ReportTable.number("Overdue"), ReportTable.number("Open requests")),
                 rows, List.of(new ReportTable.Total("Vessels", String.valueOf(rows.size())),
                         new ReportTable.Total("Spares", String.valueOf(fleet.spareCount(vesselIds))),

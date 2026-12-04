@@ -70,6 +70,7 @@ class ShipManagerDashboardService {
                 LIST_LIMIT);
 
         long overdue = maintenance.overdueCount(vesselIds);
+        long inGrace = maintenance.graceCount(vesselIds);
         long dueSoon = maintenance.dueSoonCount(vesselIds, DUE_WINDOW_DAYS);
 
         List<Kpi> kpis = List.of(
@@ -78,6 +79,7 @@ class ShipManagerDashboardService {
                 Kpi.of("invoicesPending", "Invoices awaiting my acceptance", pendingInvoices.size()),
                 Kpi.of("openRequests", "Open requests", requests.openCount(vesselIds)),
                 Kpi.of("overdue", "Services overdue", overdue),
+                Kpi.of("inGrace", "Annual surveys in grace period", inGrace),
                 Kpi.of("dueSoon", "Due within 15 days", dueSoon),
                 Kpi.of("partShortages", "Parts below minimum", fleet.partShortageCount(vesselIds)));
 
@@ -98,6 +100,7 @@ class ShipManagerDashboardService {
                 support.requestStageDistribution(requests.countsByStatus(vesselIds)),
                 inFlight,
                 maintenance.overdue(vesselIds, LIST_LIMIT),
+                maintenance.inGrace(vesselIds, LIST_LIMIT),
                 maintenance.dueSoon(vesselIds, DUE_WINDOW_DAYS, LIST_LIMIT),
                 requests.recentActivity(vesselIds, 20));
     }
@@ -110,10 +113,10 @@ class ShipManagerDashboardService {
         List<ShipManagerDashboard.VesselRow> rows = new ArrayList<>();
         for (FleetMetrics.VesselSummary v : summaries) {
             MaintenanceMetrics.VesselDueCounts d = due.getOrDefault(v.id(),
-                    new MaintenanceMetrics.VesselDueCounts(0, 0, 0));
+                    MaintenanceMetrics.VesselDueCounts.NONE);
             rows.add(new ShipManagerDashboard.VesselRow(
                     v.id(), v.name(), v.imoNumber(), v.status().name(), v.spareCount(),
-                    d.dueSoon(), d.overdue(), open.getOrDefault(v.id(), 0L),
+                    d.dueSoon(), d.grace(), d.overdue(), open.getOrDefault(v.id(), 0L),
                     fleet.partShortageCount(Set.of(v.id()))));
         }
         return rows;

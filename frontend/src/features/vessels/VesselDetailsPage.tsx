@@ -24,6 +24,7 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { EditVesselDialog } from './EditVesselDialog';
 import { SbmcDialog } from './SbmcDialog';
 import './vessels.css';
+import { graceCaption } from '@/design-system/status';
 
 /**
  * One vessel, top to bottom: who and what it is, how its equipment stands, the
@@ -162,7 +163,13 @@ export function VesselDetailsPage() {
 
         <div className="stack-col">
           <div className="tiles vtiles">
-            <StatTile label="Overdue" value={health.data?.overdue ?? '–'} icon="gauge" tone={health.data?.overdue ? 'alert' : undefined} />
+            <StatTile
+              label="Overdue"
+              value={health.data?.overdue ?? '–'}
+              icon="gauge"
+              tone={health.data?.overdue ? 'alert' : undefined}
+              caption={health.data?.grace ? graceCaption(health.data.grace, '') : undefined}
+            />
             <StatTile label="Due within 15 days" value={health.data?.dueSoon ?? '–'} icon="history" tone={health.data?.dueSoon ? 'warn' : undefined} />
             <StatTile label="Open requests" value={health.data?.openRequests ?? '–'} icon="board" />
             <StatTile label="Parts below minimum" value={health.data?.partShortages ?? '–'} icon="spare" tone={health.data?.partShortages ? 'warn' : undefined} />

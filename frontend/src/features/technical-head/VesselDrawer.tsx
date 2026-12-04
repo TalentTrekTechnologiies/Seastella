@@ -27,6 +27,7 @@ import './drawer.css';
 export function VesselDrawer({
   vessel,
   overdue,
+  inGrace = [],
   dueSoon,
   points,
   activity,
@@ -34,6 +35,8 @@ export function VesselDrawer({
 }: {
   vessel: VesselHealthRow;
   overdue: DueItem[];
+  /** Annual surveys past their date, inside the three months of grace. */
+  inGrace?: DueItem[];
   dueSoon: DueItem[];
   points: RadarPoint[];
   activity: ActivityItem[];
@@ -83,6 +86,7 @@ export function VesselDrawer({
         <div className="drawer__readings">
           <Reading value={vessel.spareCount} label="Spares" />
           <Reading value={vessel.overdue} label="Overdue" tone={vessel.overdue > 0 ? 'alert' : undefined} />
+          <Reading value={vessel.grace} label="In grace" tone={vessel.grace > 0 ? 'warn' : undefined} />
           <Reading value={vessel.dueSoon} label="Due ≤ 15d" tone={vessel.dueSoon > 0 ? 'warn' : undefined} />
           <Reading value={vessel.openRequests} label="Requests" />
           <Reading
@@ -138,6 +142,16 @@ export function VesselDrawer({
             items={overdue.filter((d) => !category || d.categoryCode === category)}
             vesselId={vessel.vesselId}
             empty={category ? 'Nothing overdue in this category.' : 'Nothing overdue on this vessel.'}
+          />
+          <DueSection
+            title="In grace period"
+            items={inGrace.filter((d) => !category || d.categoryCode === category)}
+            vesselId={vessel.vesselId}
+            empty={
+              category
+                ? 'No annual survey in its grace period in this category.'
+                : 'No annual survey in its grace period on this vessel.'
+            }
           />
           <DueSection
             title="Due within 15 days"
@@ -229,7 +243,7 @@ interface FitRow {
 }
 
 function buildFit(points: RadarPoint[]): FitRow[] {
-  const exposedStates: DueStatus[] = ['OVERDUE', 'DUE', 'URGENT'];
+  const exposedStates: DueStatus[] = ['OVERDUE', 'GRACE', 'DUE', 'URGENT'];
   const byCat = new Map<string, { statuses: DueStatus[]; exposed: number }>();
 
   for (const p of points) {

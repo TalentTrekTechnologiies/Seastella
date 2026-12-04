@@ -333,12 +333,15 @@ class NotificationFanout {
 
     /**
      * A colour-banded alert reaches WhatsApp only once it is red - 15 days or
-     * less, due, or overdue. The yellow 60-day notice is a planning prompt,
-     * and in-app and email carry it; a phone buzzing for it would teach people
-     * to ignore the one that matters. Alerts without a band always qualify.
+     * less, due, or overdue - or once an annual survey has passed its date and
+     * entered its orange grace period: the certificate has expired, and that is
+     * the day to act, not three months later. The yellow notice is a planning
+     * prompt, and in-app and email carry it; a phone buzzing for it would
+     * teach people to ignore the one that matters. Alerts without a band
+     * always qualify.
      */
     static boolean redEnoughForWhatsapp(String dueStatus) {
         return dueStatus == null || "URGENT".equals(dueStatus) || "DUE".equals(dueStatus)
-                || "OVERDUE".equals(dueStatus);
+                || "GRACE".equals(dueStatus) || "OVERDUE".equals(dueStatus);
     }
 }

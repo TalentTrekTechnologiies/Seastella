@@ -28,6 +28,13 @@ import java.util.Set;
  * badge are the same rule applied to the same number. A {@code CASE WHEN
  * days <= 9} in this query would be a second copy of the threshold logic that
  * configuration changes would silently fail to update.
+ *
+ * <p>The counts that do filter in SQL - overdue, in grace, due soon - only
+ * compare against dates, and take them from the engine: an annual survey (the
+ * calendar rule) is overdue once it is past
+ * {@link MaintenanceStatusEngine#annualGraceEnds}, in grace from its due date
+ * until then; anything else is overdue the day after its due date. The three
+ * predicates below are the only place that is written down.
  */
 @Service
 class DefaultMaintenanceMetrics implements MaintenanceMetrics {
@@ -51,7 +58,7 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
 
         // One pass over the active rules; each classified by the engine.
         named.query("""
-                select r.vessel_id, r.next_due_date, v.organization_id
+                select r.vessel_id, r.next_due_date, r.rule_type, v.organization_id
                 from spare_maintenance_rule r
                 join vessel v on v.id = r.vessel_id
                 where r.vessel_id in (:ids) and r.active = true
@@ -61,8 +68,8 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
                 result.merge(DueStatus.NOT_TRACKED, 1L, Long::sum);
                 return;
             }
-            int days = (int) ChronoUnit.DAYS.between(today, due.toLocalDate());
-            result.merge(engine.classify(days, rs.getLong("organization_id")), 1L, Long::sum);
+            result.merge(status(rs.getString("rule_type"), due.toLocalDate(), today,
+                    rs.getLong("organization_id")), 1L, Long::sum);
         });
         return result;
     }
@@ -75,13 +82,10 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
 
         return named.query(DUE_SELECT + """
                 where r.vessel_id in (:ids) and r.active = true
-                  and r.next_due_date is not null
-                  and r.next_due_date >= :today and r.next_due_date <= :cutoff
+                  and r.next_due_date is not null and """ + DUE_SOON + """
                 order by r.next_due_date asc
                 limit :lim
-                """, new MapSqlParameterSource("ids", vesselIds)
-                        .addValue("today", Date.valueOf(today))
-                        .addValue("cutoff", Date.valueOf(today.plusDays(withinDays)))
+                """, dates(vesselIds, today).addValue("cutoff", Date.valueOf(today.plusDays(withinDays)))
                         .addValue("lim", limit),
                 (rs, i) -> mapDueItem(rs, today));
     }
@@ -94,13 +98,38 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
 
         return named.query(DUE_SELECT + """
                 where r.vessel_id in (:ids) and r.active = true
-                  and r.next_due_date is not null and r.next_due_date < :today
+                  and r.next_due_date is not null and """ + OVERDUE + """
                 order by r.next_due_date asc
                 limit :lim
-                """, new MapSqlParameterSource("ids", vesselIds)
-                        .addValue("today", Date.valueOf(today))
-                        .addValue("lim", limit),
+                """, dates(vesselIds, today).addValue("lim", limit),
                 (rs, i) -> mapDueItem(rs, today));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DueItem> inGrace(Set<Long> vesselIds, int limit) {
+        if (vesselIds.isEmpty()) return List.of();
+        LocalDate today = BusinessTime.today();
+
+        return named.query(DUE_SELECT + """
+                where r.vessel_id in (:ids) and r.active = true
+                  and r.next_due_date is not null and """ + IN_GRACE + """
+                order by r.next_due_date asc
+                limit :lim
+                """, dates(vesselIds, today).addValue("lim", limit),
+                (rs, i) -> mapDueItem(rs, today));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long graceCount(Set<Long> vesselIds) {
+        if (vesselIds.isEmpty()) return 0;
+        Long n = named.queryForObject("""
+                select count(*) from spare_maintenance_rule r
+                where r.vessel_id in (:ids) and r.active = true
+                  and r.next_due_date is not null and """ + IN_GRACE,
+                dates(vesselIds, BusinessTime.today()), Long.class);
+        return n == null ? 0 : n;
     }
 
     @Override
@@ -108,11 +137,10 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
     public long overdueCount(Set<Long> vesselIds) {
         if (vesselIds.isEmpty()) return 0;
         Long n = named.queryForObject("""
-                select count(*) from spare_maintenance_rule
-                where vessel_id in (:ids) and active = true
-                  and next_due_date is not null and next_due_date < :today
-                """, new MapSqlParameterSource("ids", vesselIds)
-                        .addValue("today", Date.valueOf(BusinessTime.today())), Long.class);
+                select count(*) from spare_maintenance_rule r
+                where r.vessel_id in (:ids) and r.active = true
+                  and r.next_due_date is not null and """ + OVERDUE,
+                dates(vesselIds, BusinessTime.today()), Long.class);
         return n == null ? 0 : n;
     }
 
@@ -122,13 +150,10 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
         if (vesselIds.isEmpty()) return 0;
         LocalDate today = BusinessTime.today();
         Long n = named.queryForObject("""
-                select count(*) from spare_maintenance_rule
-                where vessel_id in (:ids) and active = true
-                  and next_due_date is not null
-                  and next_due_date >= :today and next_due_date <= :cutoff
-                """, new MapSqlParameterSource("ids", vesselIds)
-                        .addValue("today", Date.valueOf(today))
-                        .addValue("cutoff", Date.valueOf(today.plusDays(withinDays))), Long.class);
+                select count(*) from spare_maintenance_rule r
+                where r.vessel_id in (:ids) and r.active = true
+                  and r.next_due_date is not null and """ + DUE_SOON,
+                dates(vesselIds, today).addValue("cutoff", Date.valueOf(today.plusDays(withinDays))), Long.class);
         return n == null ? 0 : n;
     }
 
@@ -164,7 +189,8 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
                             rs.getLong("spare_id"), rs.getLong("vessel_id"),
                             rs.getString("vessel_name"), rs.getString("spare_name"),
                             rs.getString("cat_code"), days,
-                            engine.classify(days, rs.getLong("organization_id")));
+                            status(rs.getString("rule_type"), due.toLocalDate(), today,
+                                    rs.getLong("organization_id")));
                 });
     }
 
@@ -178,24 +204,63 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
 
         // One grouped query for every vessel, rather than two queries each.
         named.query("""
-                select vessel_id,
-                       sum(case when next_due_date < :today then 1 else 0 end) as overdue_n,
-                       sum(case when next_due_date >= :today and next_due_date <= :cutoff
+                select r.vessel_id,
+                       sum(case when """ + OVERDUE + """
+                                then 1 else 0 end) as overdue_n,
+                       sum(case when """ + IN_GRACE + """
+                                then 1 else 0 end) as grace_n,
+                       sum(case when """ + DUE_SOON + """
                                 then 1 else 0 end) as due_soon_n,
                        count(*) as total_n
-                from spare_maintenance_rule
-                where vessel_id in (:ids) and active = true and next_due_date is not null
-                group by vessel_id
-                """, new MapSqlParameterSource("ids", vesselIds)
-                        .addValue("today", Date.valueOf(today))
-                        .addValue("cutoff", Date.valueOf(today.plusDays(15))),
+                from spare_maintenance_rule r
+                where r.vessel_id in (:ids) and r.active = true and r.next_due_date is not null
+                group by r.vessel_id
+                """, dates(vesselIds, today).addValue("cutoff", Date.valueOf(today.plusDays(15))),
                 rs -> { result.put(rs.getLong("vessel_id"), new VesselDueCounts(
-                        rs.getLong("due_soon_n"), rs.getLong("overdue_n"), rs.getLong("total_n"))); });
+                        rs.getLong("due_soon_n"), rs.getLong("grace_n"), rs.getLong("overdue_n"),
+                        rs.getLong("total_n"))); });
 
         for (Long id : vesselIds) {
-            result.putIfAbsent(id, new VesselDueCounts(0, 0, 0));
+            result.putIfAbsent(id, VesselDueCounts.NONE);
         }
         return result;
+    }
+
+    /**
+     * Red. An annual survey once its grace has run out; anything else from the
+     * day after it fell due. Needs {@code :today} and {@code :graceEnds}.
+     */
+    private static final String OVERDUE = """
+            ((r.rule_type = 'CALENDAR' and r.next_due_date < :graceEnds)
+              or (r.rule_type <> 'CALENDAR' and r.next_due_date < :today))
+            """;
+
+    /** Orange. An annual survey from its due date until its grace runs out. */
+    private static final String IN_GRACE = """
+            (r.rule_type = 'CALENDAR' and r.next_due_date >= :graceEnds and r.next_due_date <= :today)
+            """;
+
+    /**
+     * Not yet due, due by {@code :cutoff}. A running-hour service due today
+     * counts here; an annual survey due today is already in its grace period.
+     */
+    private static final String DUE_SOON = """
+            (r.next_due_date <= :cutoff
+              and (r.next_due_date > :today or (r.rule_type <> 'CALENDAR' and r.next_due_date = :today)))
+            """;
+
+    private static MapSqlParameterSource dates(Set<Long> vesselIds, LocalDate today) {
+        return new MapSqlParameterSource("ids", vesselIds)
+                .addValue("today", Date.valueOf(today))
+                .addValue("graceEnds", Date.valueOf(MaintenanceStatusEngine.annualGraceEnds(today)));
+    }
+
+    /** The engine's verdict for one rule: the annual ladder for the calendar rule. */
+    private DueStatus status(String ruleType, LocalDate due, LocalDate today, Long organizationId) {
+        if ("CALENDAR".equals(ruleType)) {
+            return MaintenanceStatusEngine.classifyAnnual(due, today);
+        }
+        return engine.classify((int) ChronoUnit.DAYS.between(today, due), organizationId);
     }
 
     private static final String DUE_SELECT = """
@@ -213,9 +278,9 @@ class DefaultMaintenanceMetrics implements MaintenanceMetrics {
         LocalDate dueDate = due == null ? null : due.toLocalDate();
         Integer days = dueDate == null ? null : (int) ChronoUnit.DAYS.between(today, dueDate);
 
-        DueStatus status = days == null
+        DueStatus status = dueDate == null
                 ? DueStatus.NOT_TRACKED
-                : engine.classify(days, rs.getLong("organization_id"));
+                : status(rs.getString("rule_type"), dueDate, today, rs.getLong("organization_id"));
 
         return new DueItem(
                 rs.getLong("spare_id"), rs.getLong("vessel_id"), rs.getString("vessel_name"),

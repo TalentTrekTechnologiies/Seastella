@@ -40,6 +40,8 @@ export interface VesselHealth {
   spares: number;
   tracked: number;
   overdue: number;
+  /** Annual surveys past their date, inside the three months of grace. */
+  grace: number;
   dueSoon: number;
   openRequests: number;
   partShortages: number;

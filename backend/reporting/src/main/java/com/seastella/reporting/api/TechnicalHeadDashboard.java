@@ -30,6 +30,8 @@ public record TechnicalHeadDashboard(
         ServiceRequestMetrics.ResolutionSplit resolutionSplit,
         List<VesselHealthRow> vessels,
         List<MaintenanceMetrics.DueItem> overdue,
+        /** Annual surveys past their date, inside the three months of grace. */
+        List<MaintenanceMetrics.DueItem> inGrace,
         List<MaintenanceMetrics.DueItem> dueSoon,
         /** Every tracked spare, plotted on the maintenance radar. */
         List<MaintenanceMetrics.RadarPoint> maintenanceRadar,
@@ -39,7 +41,7 @@ public record TechnicalHeadDashboard(
     /** One row of the fleet drill-down table: fleet to vessel to spare. */
     public record VesselHealthRow(
             Long vesselId, String vesselName, String imoNumber, String vesselType,
-            String status, long spareCount, long dueSoon, long overdue,
+            String status, long spareCount, long dueSoon, long grace, long overdue,
             long openRequests, long partShortages) {}
 
     public record InvoiceRollup(
